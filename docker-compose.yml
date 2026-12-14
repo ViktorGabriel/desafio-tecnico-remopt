@@ -38,11 +38,19 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:3001/health || exit 1"]
-      interval: 10s
+      # Usa o próprio Node (sem depender do wget do busybox) e 127.0.0.1 explícito:
+      # em ambientes com IPv6 (ex.: Codespaces) "localhost" pode resolver para ::1.
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 5s
       timeout: 5s
-      retries: 10
-      start_period: 20s
+      retries: 20
+      start_period: 30s
 
   frontend:
     build:

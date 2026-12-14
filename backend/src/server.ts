@@ -7,7 +7,9 @@ const main = async () => {
   await bootstrapDatabase();
 
   const app = createApp();
-  const server = app.listen(env.port, '0.0.0.0', () => {
+  // Sem host explícito: o Node escuta em "::" (IPv4 + IPv6) quando o IPv6 está
+  // disponível e cai para 0.0.0.0 quando não está.
+  const server = app.listen(env.port, () => {
     console.log(`[api] servidor rodando em http://localhost:${env.port}`);
   });
 
