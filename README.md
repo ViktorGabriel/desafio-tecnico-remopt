@@ -51,17 +51,18 @@ docker compose exec backend npm test
 
 Os testes usam um banco **separado** (`mercado_test`), criado automaticamente pelo `globalSetup` do Jest. O banco da aplicação nunca é tocado pelos testes: há uma trava que recusa qualquer nome de banco que não termine em `_test`.
 
-### URL da API no frontend / portas encaminhadas
+### URL da API no frontend / portas encaminhadas (Codespaces)
 
-O navegador chama a API pela variável `NEXT_PUBLIC_API_URL`, embutida no bundle no build. O padrão é `http://localhost:3001`.
+O navegador chama a API pela variável `NEXT_PUBLIC_API_URL`, embutida no bundle no build. O padrão é `http://localhost:3001`. O frontend escolhe o caminho sozinho:
 
-Se você acessa o projeto por **portas encaminhadas** (Codespaces, túnel, VM remota), em que `localhost:3001` não é alcançável pelo navegador, rode com a variável **vazia**:
+| Como a página foi aberta                                       | Para onde o navegador envia as chamadas                    |
+| -------------------------------------------------------------- | ---------------------------------------------------------- |
+| `http://localhost:3000`                                        | direto para `http://localhost:3001`                        |
+| Outro endereço (Codespaces, túnel, IP da rede, VM remota)      | proxy interno `/api/*` do próprio frontend (porta 3000)    |
 
-```bash
-NEXT_PUBLIC_API_URL= docker compose up --build
-```
+O proxy `/api/*` é um Route Handler do Next.js que repassa as requisições ao backend pela rede do Docker (`INTERNAL_API_URL=http://backend:3001`). Assim, em portas encaminhadas, o navegador só precisa alcançar a porta 3000, sem problemas de `localhost` ou de conteúdo misto HTTP/HTTPS.
 
-Assim o frontend usa o proxy interno `/api/*` (Route Handler do Next.js), que repassa as requisições ao backend pela rede do Docker (`INTERNAL_API_URL=http://backend:3001`). O navegador só precisa alcançar a porta 3000.
+Para forçar sempre o proxy, suba com a variável vazia (`NEXT_PUBLIC_API_URL= docker compose up --build`). Para apontar para outra API, defina a URL completa.
 
 ### Desenvolvimento sem Docker (opcional)
 
@@ -297,7 +298,8 @@ Esse comportamento é coberto por um teste de concorrência: 6 requisições sim
 - **`createApp()` separado do `server.ts`**: os testes usam o app Express diretamente com Supertest, sem abrir porta.
 - **Testes contra PostgreSQL real** (e não SQLite/mocks): locks de linha e constraints só podem ser validados de verdade no mesmo banco de produção.
 - **Imagem do backend com devDependencies**, para permitir `docker compose exec backend npm test`. Em produção real, um build multi-stage separaria a imagem de runtime da de testes.
-- **Proxy `/api` no Next.js**: alternativa para quando a porta 3001 não é acessível pelo navegador.
+- **Proxy `/api` no Next.js**: usado automaticamente quando a página não é aberta em `localhost` (ex.: Codespaces), em que `localhost:3001` não é acessível pelo navegador.
+- **Healthcheck do backend com Node e `127.0.0.1`**: em hosts com IPv6, `localhost` pode resolver para `::1`. O servidor escuta em IPv4 e IPv6, e o healthcheck não depende do `wget` do busybox.
 
 ---
 

@@ -74,35 +74,37 @@ export function ProductCatalog({ products, loading, error, quantityInCart, onAdd
         </Alert>
       )}
 
-      <Paper>
-        {loading && products.length === 0 ? (
-          <Box sx={{ p: 2.5 }}>
-            {[0, 1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} height={56} />
-            ))}
-          </Box>
-        ) : filtered.length === 0 ? (
-          <Box sx={{ p: 4, textAlign: 'center' }}>
-            <Typography>
-              {search ? `Nenhum produto encontrado para "${search}".` : 'Nenhum produto cadastrado.'}
-            </Typography>
-            {search && (
-              <Button sx={{ mt: 1 }} onClick={() => setSearch('')}>
-                Limpar busca
-              </Button>
-            )}
-          </Box>
-        ) : (
-          <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-            {filtered.map((product, index) => (
-              <Fragment key={product.id}>
-                {index > 0 && <Divider component="li" aria-hidden />}
-                <ProductRow product={product} inCart={quantityInCart(product.id)} onAdd={onAdd} />
-              </Fragment>
-            ))}
-          </Box>
-        )}
-      </Paper>
+      {!(error && products.length === 0) && (
+        <Paper>
+          {loading && products.length === 0 ? (
+            <Box sx={{ p: 2.5 }}>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} height={56} />
+              ))}
+            </Box>
+          ) : filtered.length === 0 ? (
+            <Box sx={{ p: 4, textAlign: 'center' }}>
+              <Typography>
+                {search ? `Nenhum produto encontrado para "${search}".` : 'Nenhum produto cadastrado.'}
+              </Typography>
+              {search && (
+                <Button sx={{ mt: 1 }} onClick={() => setSearch('')}>
+                  Limpar busca
+                </Button>
+              )}
+            </Box>
+          ) : (
+            <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+              {filtered.map((product, index) => (
+                <Fragment key={product.id}>
+                  {index > 0 && <Divider component="li" aria-hidden />}
+                  <ProductRow product={product} inCart={quantityInCart(product.id)} onAdd={onAdd} />
+                </Fragment>
+              ))}
+            </Box>
+          )}
+        </Paper>
+      )}
     </Box>
   );
 }

@@ -1,13 +1,32 @@
 import type { CartLine, Order, Product } from '@/types';
 
+const PROXY_PATH = '/api';
+const CONFIGURED_API_URL = (process.env.NEXT_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, '');
+
+const isLoopback = (hostname: string) =>
+  hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1' || hostname === '[::1]';
+
 /**
  * URL da API vista pelo navegador.
- * - NEXT_PUBLIC_API_URL definida (padrão: http://localhost:3001): chamada direta.
- * - Vazia: usa o proxy /api deste próprio frontend, que repassa para o backend
- *   pela rede interna do Docker. Funciona atrás de portas encaminhadas
- *   (Codespaces, túneis, etc.) sem precisar expor a porta 3001.
+ * - NEXT_PUBLIC_API_URL vazia: usa o proxy /api deste próprio frontend, que repassa
+ *   para o backend pela rede interna do Docker.
+ * - NEXT_PUBLIC_API_URL aponta para localhost (padrão: http://localhost:3001), mas a
+ *   página NÃO foi aberta em localhost (Codespaces, túneis, IP da rede...): o
+ *   "localhost" do navegador não é o servidor, então também usamos o proxy /api.
+ * - Caso contrário: chamada direta para NEXT_PUBLIC_API_URL.
  */
-const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, '') || '/api';
+export const resolveApiUrl = (): string => {
+  if (!CONFIGURED_API_URL) return PROXY_PATH;
+  if (typeof window !== 'undefined') {
+    try {
+      const target = new URL(CONFIGURED_API_URL);
+      if (isLoopback(target.hostname) && !isLoopback(window.location.hostname)) return PROXY_PATH;
+    } catch {
+      return PROXY_PATH;
+    }
+  }
+  return CONFIGURED_API_URL;
+};
 
 export class ApiError extends Error {
   constructor(
@@ -22,7 +41,7 @@ export class ApiError extends Error {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, {
+    res = await fetch(`${resolveApiUrl()}${path}`, {
       ...init,
       headers: { 'Content-Type': 'application/json', ...init?.headers },
       cache: 'no-store',
