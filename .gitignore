@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.log
+.env
+.env.local
+.DS_Store
+next-env.d.ts
+*.tsbuildinfo
+
+# Gerado automaticamente pelo `next dev`
+frontend/AGENTS.md
